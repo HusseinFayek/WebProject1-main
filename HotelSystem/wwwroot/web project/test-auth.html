@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Auth & Database - Grand Luxe Hotel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            padding: 2rem;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="mb-4">Auth & Database Test Page</h1>
+
+        <div class="test-section">
+            <h3>1. Verify Database Connection</h3>
+            <button class="btn btn-primary" onclick="verifyDatabase()">Check Database</button>
+            <div id="dbResult" class="mt-3"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>2. Test Registration</h3>
+            <div class="mb-3">
+                <input type="email" id="testEmail" class="form-control" placeholder="test@example.com" value="test@example.com">
+            </div>
+            <div class="mb-3">
+                <input type="password" id="testPassword" class="form-control" placeholder="Password" value="Test123!">
+            </div>
+            <button class="btn btn-success" onclick="testRegister()">Test Register</button>
+            <div id="registerResult" class="mt-3"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>3. View All Users in Database</h3>
+            <button class="btn btn-info" onclick="viewAllUsers()">View Users</button>
+            <div id="usersResult" class="mt-3"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>4. Clear All Test Users (DANGER!)</h3>
+            <button class="btn btn-danger" onclick="clearUsers()">Clear All Users</button>
+            <div id="clearResult" class="mt-3"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        const AUTH_API = `${API_BASE}/auth`;
+
+        async function verifyDatabase() {
+            const resultDiv = document.getElementById('dbResult');
+            resultDiv.innerHTML = '<p>Checking database...</p>';
+            
+            try {
+                const response = await fetch(`${AUTH_API}/verify-db`);
+                const data = await response.json();
+                
+                resultDiv.innerHTML = `
+                    <div class="alert alert-${data.success ? 'success' : 'danger'}">
+                        <strong>${data.message}</strong>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="alert alert-danger">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function testRegister() {
+            const email = document.getElementById('testEmail').value.trim();
+            const password = document.getElementById('testPassword').value;
+            const resultDiv = document.getElementById('registerResult');
+            
+            resultDiv.innerHTML = '<p>Registering...</p>';
+            
+            try {
+                const response = await fetch(`${AUTH_API}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ 
+                        email: email, 
+                        password: password, 
+                        confirmPassword: password 
+                    })
+                });
+
+                const responseText = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(responseText);
+                } catch {
+                    data = { success: false, message: responseText };
+                }
+
+                resultDiv.innerHTML = `
+                    <div class="alert alert-${data.success ? 'success' : 'danger'}">
+                        <strong>${data.success ? 'Success' : 'Error'}:</strong> ${data.message}
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="alert alert-danger">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function viewAllUsers() {
+            const resultDiv = document.getElementById('usersResult');
+            resultDiv.innerHTML = '<p>Loading users...</p>';
+            
+            try {
+                const response = await fetch(`${AUTH_API}/verify-db`);
+                const data = await response.json();
+                
+                if (data.success && data.allUsers) {
+                    resultDiv.innerHTML = `
+                        <div class="alert alert-info">
+                            <strong>Total Users: ${data.userCount}</strong>
+                            <pre>${JSON.stringify(data.allUsers, null, 2)}</pre>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="alert alert-warning">${data.message}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="alert alert-danger">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function clearUsers() {
+            if (!confirm('Are you sure you want to delete ALL users? This cannot be undone!')) {
+                return;
+            }
+
+            const resultDiv = document.getElementById('clearResult');
+            resultDiv.innerHTML = '<p>Clearing users...</p>';
+            
+            try {
+                const response = await fetch(`${AUTH_API}/clear-test-users`, {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                resultDiv.innerHTML = `
+                    <div class="alert alert-${data.success ? 'success' : 'danger'}">
+                        <strong>${data.message}</strong>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="alert alert-danger">Error: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
+
